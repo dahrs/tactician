@@ -564,7 +564,11 @@ def build() -> str:
     return (
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(data["title"])}'
-        f" – paper prototype</title><style>{CSS}</style></head><body>"
+        f" – paper prototype</title>"
+        '<meta name="claude:search" content="A printable paper prototype of a hex-and-counter wargame of the '
+        "Battle of Stirling Bridge (1297). Six A4 landscape pages: a hex map of the river, bridge and marsh, "
+        'cut-out unit counters, rules, a player aid with a combat table, rosters and a playtest log.">'
+        f"<style>{CSS}</style></head><body>"
         # Patterns are defined once, in an invisible SVG, and used by every map and swatch.
         f'<svg width="0" height="0" style="position:absolute">{SVG_DEFS}</svg>' + "".join(pages) + "</body></html>"
     )
