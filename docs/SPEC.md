@@ -107,7 +107,7 @@ who issued it to the unit by one of these means. The player chooses the means wh
 |---|---|---|---|
 | voice | units 0–1 hex from the commander | arrives in the same phase | none |
 | signal (horn, drum, flag) | `signalRangeHexes`; flags also need line of sight | 1 phase | carries only signals the battle defines in advance (`"attack"`, `"withdraw"`); a unit acts on one only if its order is `wait for signal` |
-| messenger | anywhere | the messenger is a marker that moves `messengerSpeedHexes` per phase along the cheapest path | an enemy unit in its path stops it; it is then lost, and the commander is told one phase later |
+| messenger | anywhere a path exists | the messenger is a marker that moves along the cheapest path at the speed of its messenger type (§5.3) | lost only if it is cut off (§5.3) |
 
 Later eras add more means (telegraph, field telephone, radio), each with its own range, delay and way
 to fail. Every means is defined in data (§10), not in code.
@@ -117,6 +117,26 @@ to fail. Every means is defined in data (§10), not in code.
 - A side may set up conditional orders before the battle (`wait for signal`). The tutorial teaches this.
 - The AI uses exactly the same rules. It can't see the player's orders in transit; it sees the
   messengers on the map, as the player sees its messengers.
+
+### §5.3 Messengers
+
+A messenger is never lost by chance. It is lost only when the enemy cuts it off.
+
+- **Messenger types are data.** Each side of each battle names its messenger types in `battle.json`
+  (§10), according to its era and culture: a runner, a rider, a chariot, a boat, a dispatch rider on a
+  motorcycle. Each type sets:
+  - `speedHexes`: how far it travels per phase;
+  - `moveCosts`: what each terrain costs it, with `null` where it can't go (a rider can't cross marsh; a
+    runner or a swimmer can cross a river that a rider can't);
+  - `passesEnemyZoc`: whether it can slip through hexes next to enemy units (a lone runner by night may;
+    a mounted rider may not). It never passes through a hex an enemy unit occupies.
+- **Pathfinding:** each phase, before it moves, the messenger recomputes its cheapest path to the
+  receiving unit's current hex. It avoids every hex its type can't enter, every hex an enemy unit
+  occupies, and, unless its type passes through them, the enemy's zones of control.
+- **Intercepted:** if no such path exists, the messenger is lost and the order with it, and its
+  commander is told one phase later. This happens when the enemy surrounds the receiving unit, or holds
+  every crossing between the two. If a path exists, however long, the messenger takes it.
+- A messenger is not a unit: it doesn't fight, doesn't block movement, and has no zone of control.
 
 ## §6 Combat
 
@@ -180,7 +200,7 @@ sources.md     the sources for every historical claim, with estimates and disagr
 
 `battle.json` holds at least: `id`, `title`, `date`, `place`, the two `sides` (with their names,
 cultures, commanders and units with their starting hexes), `map` (its size and one terrain code per
-hex), `metersPerHex`, `minutesPerTurn`, `menPerStep`, `turnLimit`, `initiative`, `meansOfCommand` per
+hex), `metersPerHex`, `minutesPerTurn`, `menPerStep`, `turnLimit`, `initiative`, `meansOfCommand` and `messengerTypes` (§5.3) per
 side, `signals`, `victory`, `aiPlans`, and `introduces`: the new unit, terrain or means of command that
 this battle teaches (`CLAUDE.md`, "Campaign by difficulty").
 
@@ -217,7 +237,8 @@ Phase 4).
     Warenne stays on the south bank.
 - **Means of command:**
   - Scots: voice, and one signal, `"attack"`.
-  - English: voice and messengers, and the messengers must cross the bridge.
+  - English: voice and mounted messengers. A rider can't cross the river except by the bridge, so once
+    the Scots hold the north end, Warenne can't send orders to the units that have crossed.
 - **The plan to win:** set every Scots unit to `wait for signal, then attack` the end of the causeway.
   Wait until about half the English have crossed, then give the signal. The English across the river
   can neither be reinforced nor retreat over the crowded bridge (§3, §6 step 4).

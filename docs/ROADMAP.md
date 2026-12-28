@@ -111,8 +111,8 @@ retreat, which overlaps with Ain Jalut), Otumba (1520), Panipat (1526, artillery
   messengers matter more, but it is harder to learn. Proposal: none in the tutorial, introduced with
   hidden units at level 3.
 - **Q2 Facing in the tutorial.** Not needed at Stirling Bridge. Proposal: introduce it at Cannae.
-- **Q3 Lost messengers.** Should a messenger only be lost to enemy units, or also at random (a fall, a
-  wrong road)? Random losses add tension but feel unfair. Settle it in Phase 0.
+- ~~**Q3 Lost messengers.**~~ Settled 2026-12-28: a messenger is lost only when the enemy cuts off
+  every path; its type (speed, terrain, passing enemy lines) depends on era and culture. See spec §5.3.
 - **Q4 Languages.** Which languages should the game ship in? If more than one, every piece of text,
   the debriefs included, goes through translation files from the first screen.
 - **Q5 Difficulty settings.** One difficulty per level, or a choice (more time, slower enemy messengers)?
