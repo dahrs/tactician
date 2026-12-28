@@ -21,7 +21,7 @@ Decisions that took real investigation are recorded in `docs/adr/NNNN-title.md`.
   difficulty rather than by date.
 - **Tutorial: Stirling Bridge (1297).** It is short, has few units and one terrain feature (a narrow
   bridge), the plan behind the win is simple (attack when only half the enemy has crossed), and
-  Wallace's horn signal introduces the command system. The rest of the list is in the roadmap.
+  the Scots' signal to attack at the right moment introduces the command system. The rest of the list is in the roadmap.
 - **Play first, history after.** The player commands freely from the historical deployment, forces and
   terrain. The debrief replays the real battle and explains the commander's decisions. The debrief
   never appears before the battle is over.

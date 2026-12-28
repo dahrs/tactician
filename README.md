@@ -5,16 +5,17 @@ battle first; the debrief then shows what the real commander decided and how the
 take time to reach units, depending on how they are sent (a general in the front line, a messenger,
 horns, flags, the telegraph, radio).
 
-**Status: design only.** No code yet. The tutorial battle is Stirling Bridge (1297).
+**Status: design only.** No code yet. The tutorial battle is Stirling Bridge (1297). Next: a paper
+prototype of the command delay (`docs/ROADMAP.md`, Phase 0).
 
 ## Documentation
 
 | file | what it's for |
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | decisions so far, and how code is written, tested and organised here |
-| `docs/SPEC.md` | the game rules and the battle data format (not written yet) |
-| `docs/ROADMAP.md` | the campaign list, build order, open questions (not written yet) |
-| `docs/adr/` | records of decisions that took investigation (none yet) |
+| [`docs/SPEC.md`](docs/SPEC.md) | the game rules and the battle data format (tutorial only so far) |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | the build order, the draft campaign list, open questions |
+| [`docs/adr/`](docs/adr/README.md) | records of decisions that took investigation (none yet) |
 
 ## Platform
 
