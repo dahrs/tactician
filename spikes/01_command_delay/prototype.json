@@ -1,0 +1,98 @@
+{
+  "title": "Stirling Bridge, 11 September 1297",
+  "scale": {"metersPerHex": 200, "minutesPerTurn": 10, "note": "prototype values, not checked against sources"},
+  "turnLimit": 15,
+  "initiative": "english",
+  "map": {
+    "cols": 16,
+    "rows": 12,
+    "default": "open",
+    "terrain": {
+      "river": [[0,2],[1,2],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[3,8],[4,8],[5,8],[6,8],[8,8],[9,8],[10,8],[11,8],[12,8],[12,7],[12,6],[12,5],[12,4],[12,3],[12,2],[13,2],[14,2],[15,2]],
+      "ford": [[1,2]],
+      "bridge": [[7,8]],
+      "causeway": [[7,3],[7,4],[7,5],[7,6],[7,7]],
+      "marsh": {"cols": [4, 11], "rows": [3, 7], "note": "a rectangle; river, causeway and bridge hexes override it"},
+      "hill": [[9,0],[10,0],[11,0],[9,1],[10,1],[11,1],[1,10],[2,10],[1,11],[2,11]]
+    },
+    "labels": [
+      {"text": "Abbey Craig", "hex": [10,0]},
+      {"text": "River Forth", "hex": [14,2]},
+      {"text": "Stirling Castle", "hex": [1,11]},
+      {"text": "Lundie's ford (variant)", "hex": [1,2]}
+    ]
+  },
+  "terrain": {
+    "open":     {"cost": 1, "note": "-"},
+    "hill":     {"cost": 2, "note": "attacks on a unit here: -1. Blocks line of sight."},
+    "marsh":    {"cost": 3, "note": "cavalry may not enter. A unit here is disordered while it stays."},
+    "river":    {"cost": null, "note": "impassable"},
+    "bridge":   {"cost": 1, "note": "a unit here attacks at -1 and is attacked at +1; it can only retreat along the bridge."},
+    "causeway": {"cost": 1, "note": "a road across the marsh: no marsh effects."},
+    "ford":     {"cost": 4, "note": "variant only; otherwise it is river."}
+  },
+  "unitTypes": {
+    "spear": {"name": "spear foot",    "attack": 2, "defence": 3, "move": 3, "steps": 4, "morale": 6, "symbol": "spear"},
+    "foot":  {"name": "foot",          "attack": 2, "defence": 2, "move": 3, "steps": 3, "morale": 5, "symbol": "foot"},
+    "horse": {"name": "heavy cavalry", "attack": 4, "defence": 2, "move": 6, "steps": 3, "morale": 6, "symbol": "horse"},
+    "cmd":   {"name": "commander",     "attack": 0, "defence": 1, "move": 6, "steps": 1, "morale": null, "symbol": "cmd"}
+  },
+  "sides": {
+    "scots": {
+      "name": "Scots",
+      "colour": "#2f5d9e",
+      "commanders": ["Wallace", "Moray"],
+      "means": ["voice", "signal"],
+      "signal": {"name": "ATTACK", "rangeHexes": 8},
+      "setupArea": "rows 00-01 (suggested hexes below)",
+      "units": [
+        {"id": "WAL", "type": "cmd",   "name": "Wallace", "hex": [10,0]},
+        {"id": "MOR", "type": "cmd",   "name": "Moray",   "hex": [7,0]},
+        {"id": "S1",  "type": "spear", "hex": [5,1]},
+        {"id": "S2",  "type": "spear", "hex": [6,1]},
+        {"id": "S3",  "type": "spear", "hex": [7,1]},
+        {"id": "S4",  "type": "spear", "hex": [8,1]},
+        {"id": "S5",  "type": "spear", "hex": [9,1]},
+        {"id": "S6",  "type": "spear", "hex": [10,1]},
+        {"id": "S7",  "type": "horse", "hex": [11,0], "optional": true}
+      ]
+    },
+    "english": {
+      "name": "English",
+      "colour": "#a8322d",
+      "commanders": ["Warenne", "Cressingham"],
+      "means": ["voice", "messenger"],
+      "messenger": {"name": "rider", "count": 4, "speedHexes": 5, "passesEnemyZoc": false,
+                    "costs": {"open": 1, "hill": 2, "causeway": 1, "bridge": 1, "ford": 3, "marsh": null, "river": null}},
+      "units": [
+        {"id": "WAR", "type": "cmd",   "name": "Warenne",     "hex": [7,11], "note": "never crosses the river"},
+        {"id": "CRE", "type": "cmd",   "name": "Cressingham", "hex": [7,9],  "startOrder": "advance"},
+        {"id": "E1",  "type": "horse", "hex": [6,9],  "startOrder": "advance"},
+        {"id": "E2",  "type": "horse", "hex": [8,9],  "startOrder": "advance"},
+        {"id": "E3",  "type": "horse", "hex": [5,10]},
+        {"id": "E4",  "type": "horse", "hex": [9,10]},
+        {"id": "E5",  "type": "foot",  "hex": [7,10], "startOrder": "advance"},
+        {"id": "E6",  "type": "foot",  "hex": [6,10]},
+        {"id": "E7",  "type": "foot",  "hex": [8,10]},
+        {"id": "E8",  "type": "foot",  "hex": [6,11]},
+        {"id": "E9",  "type": "foot",  "hex": [8,11]}
+      ]
+    }
+  },
+  "combatTable": {
+    "columns": [-3, -2, -1, 0, 1, 2, 3],
+    "rows": {
+      "1": ["A2",    "A2",    "A1",    "A1",    "A1 D1", "D1",    "D1"],
+      "2": ["A2",    "A1",    "A1",    "A1 D1", "D1",    "D1",    "D1 R"],
+      "3": ["A1",    "A1",    "A1 D1", "D1",    "D1",    "D1 R",  "D2 R"],
+      "4": ["A1",    "A1 D1", "D1",    "D1",    "D1 R",  "D2 R",  "D2 R"],
+      "5": ["A1 D1", "D1",    "D1",    "D1 R",  "D2 R",  "D2 R",  "D3 R"],
+      "6": ["—",     "D1",    "D1 R",  "D2 R",  "D2 R",  "D3 R",  "D3 R"]
+    }
+  },
+  "victory": {
+    "scots": "12 or more English steps destroyed or routing, at the end of any turn",
+    "english": "3 or more English units, not disordered or routing, on firm ground north of the marsh (rows 00-02, north bank) at the end of any turn",
+    "otherwise": "draw at the end of turn 15"
+  }
+}

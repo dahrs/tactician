@@ -51,16 +51,18 @@ Terrain types needed for the tutorial (their costs and effects are in `content/r
 | terrain | move cost | effect |
 |---|---|---|
 | open | 1 | none |
-| hill | 2 | defender +1 column (§6); blocks line of sight beyond it; a unit on a hill sees over the units around it |
-| marsh | 3 for foot, cavalry may not enter | a unit in marsh fights at −1 column and cannot be in good order (§7) |
+| hill | 2 | attacks on a unit here −1 column (§6); blocks line of sight beyond it; a unit on a hill sees over the units around it |
+| marsh | 3 for foot, cavalry may not enter | a unit in marsh is disordered while it stays there (§4) |
 | river | impassable | none |
-| bridge | 1 | holds at most 1 unit; a unit on a bridge fights at −1 column and cannot retreat sideways |
-| causeway | 1 | a road across marsh: units on it ignore the marsh, but it holds 1 unit per hex |
+| bridge | 1 | a unit on a bridge attacks at −1 column, is attacked at +1, and can only retreat along the bridge |
+| causeway | 1 | a road across marsh: units on it ignore the marsh |
 
 - Each unit type has a movement allowance in move points per turn. Entering a hex costs the cost of that
   hex's terrain.
 - **Stacking:** one unit per hex. A unit may pass through a friendly unit's hex but may not stop there.
-- **Zone of control:** a unit that enters a hex next to an enemy unit stops there.
+- **Zone of control:** the hexes next to an enemy unit (commanders have none). A unit that enters one
+  stops there. A unit that starts its move in one may move away, but stops again if it enters another.
+- A unit may always move at least 1 hex into terrain it is allowed to enter.
 - Line of sight runs between hex centres. It is blocked by hills, and by units when the observer is not
   higher than them.
 
@@ -73,13 +75,13 @@ Unit types for the tutorial (values in `content/rules.json`):
 
 | type | move | attack | defence | notes |
 |---|---|---|---|---|
-| spear foot | 3 | 2 | 3 | +1 column when defending against cavalry |
+| spear foot | 3 | 2 | 3 | cavalry attacking it: −1 column |
 | foot | 3 | 2 | 2 | |
-| heavy cavalry | 6 | 4 | 2 | +1 column when charging over open ground; may not enter marsh |
+| heavy cavalry | 6 | 4 | 2 | +1 column when charging (it moved 2+ hexes over open ground this phase before attacking); may not enter marsh |
 | commander | 6 | 0 | 1 | issues orders (§5); if destroyed, its side's morale drops (§7) |
 
-A unit with `disordered` cohesion moves and fights at −1 column until it spends a whole turn without
-moving or being attacked.
+A unit is `disordered` while its morale is 3 or less (§7), or while it stands in marsh. A disordered unit
+attacks at −1 column and is attacked at +1. In the tutorial, disorder from low morale doesn't recover.
 
 ## §5 Orders and command
 
@@ -91,7 +93,8 @@ This is the core of the game. An order is useless until it arrives, and it may a
 |---|---|
 | move to `hex` | moves toward the hex along the cheapest path, then holds |
 | attack `hex` or `unit` | moves toward the target and attacks it when it is next to it |
-| hold | stays where it is, and defends at +1 column if it hasn't moved this turn |
+| advance | attacks the nearest enemy unit, by the cheapest path |
+| hold | stays where it is; attacks on it are at −1 column if it hasn't moved this phase |
 | withdraw to `hex` | moves away, avoiding enemy zones of control where it can |
 | wait for `signal`, then `order` | holds until the named signal reaches it, then carries out the order |
 
@@ -106,7 +109,7 @@ who issued it to the unit by one of these means. The player chooses the means wh
 | means | range | delay | limits |
 |---|---|---|---|
 | voice | units 0–1 hex from the commander | arrives in the same phase | none |
-| signal (horn, drum, flag) | `signalRangeHexes`; flags also need line of sight | 1 phase | carries only signals the battle defines in advance (`"attack"`, `"withdraw"`); a unit acts on one only if its order is `wait for signal` |
+| signal (horn, drum, flag) | `signalRangeHexes` from the commander when it is given; flags also need line of sight | at the side's next Delivery step | carries only signals the battle defines in advance (`"attack"`, `"withdraw"`); a unit acts on one only if its order is `wait for signal` |
 | messenger | anywhere a path exists | the messenger is a marker that moves along the cheapest path at the speed of its messenger type (§5.3) | lost only if it is cut off (§5.3) |
 
 Later eras add more means (telegraph, field telephone, radio), each with its own range, delay and way
@@ -142,7 +145,8 @@ A messenger is never lost by chance. It is lost only when the enemy cuts it off.
 
 When a unit attacks a unit next to it:
 
-1. Start from the column `attack − defence`, using the two unit types' values.
+1. Start from the column `attack − defence`, using the two unit types' values. Every shift below is
+   written from the attacker's side: + helps the attacker, − helps the defender.
 2. Apply every column modifier from terrain (§3), unit types (§4), cohesion (§4) and orders (§5.1).
    Modifiers add up. The column is capped between −3 and +3.
 3. Roll the seeded RNG: a number from 1 to 6. The results table in `content/rules.json` gives, for each
@@ -252,10 +256,13 @@ Phase 4).
   4. Set up `wait for signal`.
   5. Choose when to give the signal.
   6. Read the debrief.
-- **Victory:**
-  - Scots: destroy or rout 50 % of the English steps that have crossed to the north bank, by the turn
-    limit.
-  - English: hold the end of the causeway with at least 3 units at the end of any turn.
+- **Victory** (prototype values, `spikes/01_command_delay/prototype.json`), checked at the end of each
+  turn:
+  - Scots: 12 or more English steps destroyed or in routing units.
+  - English: 3 or more English units, not disordered or routing, on firm ground north of the marsh.
+  - Both in the same turn, or neither by the turn limit: a draw.
+  - 12 is more than the English vanguard holds (9 steps), so attacking before more units have crossed
+    can't win.
 
 ## §13 Saves and replays
 

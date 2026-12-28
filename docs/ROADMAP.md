@@ -15,9 +15,9 @@ battle is started. It proves the whole pipeline and becomes the template for eve
 
 No install, no code.
 
-- [ ] Draw the Stirling Bridge map on hex paper, with counters for the units and messengers. A
-      printable sheet can be made from `spec §12`.
-- [ ] Play it at least 3 times, with each side played once by a person, using the rules of spec §2–§8.
+- [x] A printable prototype: `spikes/01_command_delay/` (map, counters, rules, player aid, rosters,
+      order slips, playtest log, and a solo plan for the English). Its values are in `prototype.json`.
+- [ ] Play it at least 3 times, with each side played once by a person, or solo against the English plan.
 - [ ] Note for each game: how many turns it lasted, how long it took, how many times a delay changed a
       decision, and every moment that felt frustrating rather than tense.
 - [ ] Adjust the delay values, the combat table and the morale thresholds until a game takes 10–15
@@ -113,8 +113,8 @@ retreat, which overlaps with Ain Jalut), Otumba (1520), Panipat (1526, artillery
 - **Q2 Facing in the tutorial.** Not needed at Stirling Bridge. Proposal: introduce it at Cannae.
 - ~~**Q3 Lost messengers.**~~ Settled 2026-12-28: a messenger is lost only when the enemy cuts off
   every path; its type (speed, terrain, passing enemy lines) depends on era and culture. See spec §5.3.
-- **Q4 Languages.** Which languages should the game ship in? If more than one, every piece of text,
-  the debriefs included, goes through translation files from the first screen.
+- **Q4 Languages.** For now everything is in English (decided 2026-12-28). Revisit before Phase 3, when
+  the first screen text is written.
 - **Q5 Difficulty settings.** One difficulty per level, or a choice (more time, slower enemy messengers)?
 - **Q6 Who plays the other side.** Only the AI, or also two players on one phone (hot seat)?
 - **Q7 Capacitor or Tauri 2 for everything.** Settled by spike 03 (Phase 5).
