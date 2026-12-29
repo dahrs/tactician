@@ -17,15 +17,21 @@ HEX_W_MM = 16.5  # flat-to-flat width; a 12 mm counter fits inside
 HEX_R_MM = HEX_W_MM / math.sqrt(3)
 COUNTER_MM = 12.0
 
+# Plain, vivid fills ordered by height: the deeper the water, the darker the blue; the higher the ground,
+# the warmer the colour. Structures (bridge, causeway) get colours of their own.
 TERRAIN_FILL = {
-    "open": "#f6f2e4",
-    "hill": "url(#hill)",
-    "marsh": "url(#marsh)",
-    "river": "url(#river)",
-    "ford": "url(#ford)",
-    "bridge": "url(#bridge)",
-    "causeway": "url(#causeway)",
+    "river": "#1259c3",  # deep water
+    "ford": "#47a8f5",  # shallow water
+    "marsh": "#16a38d",  # lowest, wet ground
+    "open": "#7cc843",  # firm ground
+    "hill": "#f08c1a",  # high ground
+    "causeway": "#f4d23c",  # raised road over the marsh
+    "bridge": "#8a4b1f",  # timber
 }
+DARK_TERRAIN = {"river", "bridge", "marsh"}
+ELEVATION_ORDER = ["river", "ford", "marsh", "open", "hill"]
+SCOTS_FILL = "#1c2580"
+ENGLISH_INK = "#d11f26"
 
 Hex = tuple[int, int]
 
@@ -68,30 +74,7 @@ def hex_id(c: int, r: int) -> str:
     return f"{c:02d}{r:02d}"
 
 
-SVG_DEFS = """
-<defs>
-  <pattern id="hill" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <rect width="2.2" height="2.2" fill="#e3d3ad"/><line x1="0" y1="0" x2="0" y2="2.2" stroke="#b39a64" stroke-width="0.35"/>
-  </pattern>
-  <pattern id="marsh" width="4" height="3" patternUnits="userSpaceOnUse">
-    <rect width="4" height="3" fill="#dbe8d2"/>
-    <path d="M0.6 2.2 h1.6 M1.4 2.2 v-1 M0.9 2.2 l-0.3 -0.7 M1.9 2.2 l0.3 -0.7" stroke="#5f8a55" stroke-width="0.25" fill="none"/>
-  </pattern>
-  <pattern id="river" width="4" height="2" patternUnits="userSpaceOnUse">
-    <rect width="4" height="2" fill="#a9cbe6"/>
-    <path d="M0 1 q1 -0.6 2 0 t2 0" stroke="#5e93bf" stroke-width="0.3" fill="none"/>
-  </pattern>
-  <pattern id="ford" width="2.4" height="2.4" patternUnits="userSpaceOnUse">
-    <rect width="2.4" height="2.4" fill="#c2dbee"/><circle cx="1.2" cy="1.2" r="0.45" fill="#7a8f9e"/>
-  </pattern>
-  <pattern id="bridge" width="1.6" height="1.6" patternUnits="userSpaceOnUse">
-    <rect width="1.6" height="1.6" fill="#b88a5a"/><line x1="0" y1="0.8" x2="1.6" y2="0.8" stroke="#6b4a2a" stroke-width="0.3"/>
-  </pattern>
-  <pattern id="causeway" width="2" height="2" patternUnits="userSpaceOnUse">
-    <rect width="2" height="2" fill="#e2cfa3"/><circle cx="1" cy="1" r="0.25" fill="#a08550"/>
-  </pattern>
-</defs>
-"""
+SVG_DEFS = ""  # flat colours only; kept so the page template needs no change
 
 
 def render_map(data: dict[str, Any]) -> str:
@@ -104,15 +87,17 @@ def render_map(data: dict[str, Any]) -> str:
     for (c, r), kind in sorted(terrain.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         x, y = hex_centre(c, r, ox, oy)
         parts.append(
-            f'<polygon points="{hex_points(x, y)}" fill="{TERRAIN_FILL[kind]}" stroke="#7d7461" stroke-width="0.2"/>'
+            f'<polygon points="{hex_points(x, y)}" fill="{TERRAIN_FILL[kind]}" stroke="#ffffff" stroke-width="0.35"/>'
         )
         parts.append(
-            f'<text x="{x:.2f}" y="{y - HEX_R_MM + 2.6:.2f}" class="hexid">{hex_id(c, r)}</text>'
+            f'<text x="{x:.2f}" y="{y - HEX_R_MM + 2.6:.2f}" class="hexid{" light" if kind in DARK_TERRAIN else ""}">'
+            f"{hex_id(c, r)}</text>"
         )
     for label in m["labels"]:
         c, r = label["hex"]
         x, y = hex_centre(c, r, ox, oy)
-        parts.append(f'<text x="{x:.2f}" y="{y + 4.6:.2f}" class="maplabel">{html.escape(label["text"])}</text>')
+        light = " light" if terrain[(c, r)] in DARK_TERRAIN else ""
+        parts.append(f'<text x="{x:.2f}" y="{y + 4.6:.2f}" class="maplabel{light}">{html.escape(label["text"])}</text>')
     # A north arrow in the bottom-right hexes, which hold nothing.
     nx, ny = hex_centre(15, 11, ox, oy)
     parts.append(
@@ -123,17 +108,26 @@ def render_map(data: dict[str, Any]) -> str:
     return "".join(parts)
 
 
-def unit_symbol(kind: str) -> str:
-    """A small symbol in a 7 x 4.5 box, centred at (0, 0), in the style of military map symbols."""
-    box = '<rect x="-3.5" y="-2.25" width="7" height="4.5" fill="none" stroke="#fff" stroke-width="0.35"/>'
-    lines = {
-        "foot": '<path d="M-3.5 -2.25 L3.5 2.25 M-3.5 2.25 L3.5 -2.25"/>',
-        "spear": '<path d="M-3.5 -2.25 L3.5 2.25 M-3.5 2.25 L3.5 -2.25 M0 -3.4 L0 3.4"/>',
-        "horse": '<path d="M-3.5 2.25 L3.5 -2.25"/>',
-        "cmd": '<path d="M-2.5 2.25 V-3 L2.5 -1.6 L-2.5 -0.2"/>',
+def counter_shape(kind: str, side: str, size: float = COUNTER_MM) -> str:
+    """One shape per unit type, drawn in a size x size box. Scots are filled, English outlined, so the
+    sides differ by more than colour (they stay apart in black-and-white print)."""
+    filled = side == "scots"
+    fill = SCOTS_FILL if filled else "#ffffff"
+    stroke = SCOTS_FILL if filled else ENGLISH_INK
+    k = size / COUNTER_MM
+    sw = 0.25 if filled else 0.9
+    shapes = {
+        "foot": f'<rect x="{0.6 * k}" y="{0.6 * k}" width="{10.8 * k}" height="{10.8 * k}"/>',
+        "spear": f'<polygon points="{6 * k},{0.4 * k} {11.7 * k},{11.2 * k} {0.3 * k},{11.2 * k}"/>',
+        "horse": f'<polygon points="{6 * k},{0.2 * k} {11.8 * k},{6 * k} {6 * k},{11.8 * k} {0.2 * k},{6 * k}"/>',
+        "cmd": f'<circle cx="{6 * k}" cy="{6 * k}" r="{5.5 * k}"/>',
     }
-    body = f'<g stroke="#fff" stroke-width="0.35" fill="none">{lines[kind]}</g>'
-    return body if kind == "cmd" else box + body
+    return f'<g fill="{fill}" stroke="{stroke}" stroke-width="{sw}">{shapes[kind]}</g>'
+
+
+def counter_label(u: dict[str, Any]) -> str:
+    """The number of a unit (S3 -> 3), or a commander's initial."""
+    return str(u["name"][0]) if u["type"] == "cmd" else str(u["id"]).lstrip("SE")
 
 
 def render_counters(data: dict[str, Any]) -> str:
@@ -143,48 +137,35 @@ def render_counters(data: dict[str, Any]) -> str:
     per_row = 18
     items: list[str] = []
     for side_key in ("scots", "english"):
-        side = data["sides"][side_key]
-        rounded = 2.2 if side_key == "scots" else 0.0  # sides differ by shape as well as colour
-        for u in side["units"]:
-            t = types[u["type"]]
-            label = u["id"]
-            stats = u["name"] if u["type"] == "cmd" else f'{t["attack"]}-{t["defence"]}-{t["move"]}'
-            opt = '<text x="11" y="3.2" class="cnt-small" text-anchor="end" fill="#fff" style="fill:#fff">opt</text>' if u.get("optional") else ""
+        ink = "#ffffff" if side_key == "scots" else ENGLISH_INK
+        for u in data["sides"][side_key]["units"]:
+            y = 8.9 if u["type"] == "spear" else 7.6  # a triangle's centre of mass is low
+            opt = (
+                f'<text x="6" y="11" class="cnt-opt" fill="{ink}">opt</text>' if u.get("optional") else ""
+            )
             items.append(
-                f'<rect width="{COUNTER_MM}" height="{COUNTER_MM}" rx="{rounded}" fill="{side["colour"]}" '
-                f'stroke="#222" stroke-width="0.25"/>'
-                f'<text x="1" y="3.2" class="cnt-id">{html.escape(label)}</text>{opt}'
-                f'<g transform="translate(6,6.6)">{unit_symbol(t["symbol"])}</g>'
-                f'<text x="6" y="11.2" class="{"cnt-name" if u["type"] == "cmd" else "cnt-stats"}">'
-                f"{html.escape(stats)}</text>"
+                counter_shape(types[u["type"]]["symbol"], side_key)
+                + f'<text x="6" y="{y}" class="cnt-num" fill="{ink}">{html.escape(counter_label(u))}</text>{opt}'
             )
     english = data["sides"]["english"]
     for i in range(1, english["messenger"]["count"] + 1):
         items.append(
-            f'<circle cx="6" cy="6" r="4.8" fill="#fff" stroke="{english["colour"]}" stroke-width="0.8"/>'
-            f'<text x="6" y="6.2" class="msg-id">R{i}</text>'
-            f'<text x="6" y="9.1" class="cnt-small" text-anchor="middle">rider {english["messenger"]["speedHexes"]}</text>'
+            f'<rect x="1.5" y="3" width="9" height="6" rx="3" fill="{ENGLISH_INK}"/>'
+            f'<text x="6" y="7.1" class="msg-id">R{i}</text>'
         )
-    scots = data["sides"]["scots"]
     for _ in range(2):
         items.append(
-            f'<circle cx="6" cy="6" r="5.4" fill="#fff" stroke="{scots["colour"]}" stroke-width="0.8" '
-            f'stroke-dasharray="1 0.6"/><text x="6" y="5.6" class="msg-id" fill="{scots["colour"]}">'
-            f'{scots["signal"]["name"]}</text><text x="6" y="8.4" class="cnt-small" text-anchor="middle">signal</text>'
+            f'<circle cx="6" cy="6" r="5.4" fill="#fff" stroke="{SCOTS_FILL}" stroke-width="0.8" '
+            f'stroke-dasharray="1 0.6"/><text x="6" y="6.9" class="mk" style="font-size:1.75px" fill="{SCOTS_FILL}">ATTACK</text>'
         )
     for _ in range(12):
-        items.append(
-            '<rect x="1.5" y="1.5" width="9" height="9" fill="#f2d34f" stroke="#222" stroke-width="0.25"/>'
-            '<text x="6" y="7.2" class="mk">DIS</text>'
-        )
+        items.append('<rect x="1.5" y="1.5" width="9" height="9" fill="#ffd21f"/><text x="6" y="7.2" class="mk">DIS</text>')
     for _ in range(8):
-        items.append(
-            '<rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#a8322d" stroke-width="0.7"/>'
-            '<text x="6" y="7.2" class="mk" fill="#a8322d">ROUT</text>'
-        )
+        items.append('<rect x="1.5" y="1.5" width="9" height="9" fill="#111"/><text x="6" y="7.2" class="mk" fill="#fff">ROUT</text>')
     for _ in range(2):
         items.append(
-            '<rect x="1.5" y="1.5" width="9" height="9" fill="#222"/><text x="6" y="7.2" class="mk" fill="#fff">TURN</text>'
+            '<rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#111" stroke-width="0.5"/>'
+            '<text x="6" y="7.2" class="mk">TURN</text>'
         )
     for i, body in enumerate(items):
         x = (i % per_row) * cell
@@ -198,6 +179,13 @@ def render_counters(data: dict[str, Any]) -> str:
         + "".join(cells)
         + "</svg>"
     )
+
+
+def render_elevation_legend() -> str:
+    chips = "".join(
+        f'<span class="chip" style="background:{TERRAIN_FILL[k]}"></span>{k}' for k in ELEVATION_ORDER
+    )
+    return f'<span class="legend">deeper {chips} higher</span>'
 
 
 def render_combat_table(data: dict[str, Any]) -> str:
@@ -226,12 +214,16 @@ def render_unit_table(data: dict[str, Any]) -> str:
     rows = []
     for t in data["unitTypes"].values():
         morale = "—" if t["morale"] is None else str(t["morale"])
+        shapes = "".join(
+            f'<svg width="5mm" height="5mm" viewBox="0 0 12 12">{counter_shape(t["symbol"], side)}</svg>'
+            for side in ("scots", "english")
+        )
         rows.append(
-            f"<tr><td>{t['name']}</td><td>{t['attack']}</td><td>{t['defence']}</td><td>{t['move']}</td>"
+            f"<tr><td>{shapes}</td><td>{t['name']}</td><td>{t['attack']}</td><td>{t['defence']}</td><td>{t['move']}</td>"
             f"<td>{t['steps']}</td><td>{morale}</td></tr>"
         )
     return (
-        '<table class="aid"><tr><th>unit</th><th>attack</th><th>defence</th><th>move</th><th>steps</th>'
+        '<table class="aid"><tr><th>Scots / English</th><th>unit</th><th>attack</th><th>defence</th><th>move</th><th>steps</th>'
         "<th>morale</th></tr>" + "".join(rows) + "</table>"
     )
 
@@ -270,12 +262,13 @@ def render_tracks(data: dict[str, Any]) -> str:
     total = sum(
         data["unitTypes"][u["type"]]["steps"] for u in data["sides"]["english"]["units"] if u["type"] != "cmd"
     )
+    goal = data["victoryValues"]["scotsSteps"]
     lost = "".join(
-        f'<span class="box num{" goal" if n == 12 else ""}">{n}</span>' for n in range(1, total + 1)
+        f'<span class="box num{" goal" if n == goal else ""}">{n}</span>' for n in range(1, total + 1)
     )
     return (
         f"<p><b>Turn</b> {turns}</p>"
-        f"<p><b>English steps destroyed or routing</b> (Scots win at 12) {lost}</p>"
+        f"<p><b>Steps lost or routing, English units that crossed</b> (Scots win at {goal}) {lost}</p>"
     )
 
 
@@ -343,9 +336,9 @@ Scots' <i>next</i> phase, at Delivery, every Scots unit that was within 8 hexes 
 is on <i>wait for ATTACK</i> switches to its <i>then</i> order. The signal carries nothing else.</li>
 <li><b>Rider</b> (English): write the order on a slip (rider, unit, order, hex) and put it face down under a
 rider on its commander's hex. Riders sent by Cressingham must start on his hex. In Delivery, each rider
-moves up to 5 hexes along the cheapest path to its unit's current hex (rider costs: aid sheet). It passes
-through friendly units, but it may <b>never</b> enter marsh, river, a hex with an enemy unit or a hex
-next to one. When it reaches its unit's hex, turn the slip over: the order is delivered. The rider goes
+spends up to 5 movement points along the cheapest path to its unit's current hex (rider costs: aid sheet).
+It passes through friendly units, but it may <b>never</b> enter marsh, river, a hex with an enemy unit,
+or a hex next to one (except the hex of its own unit). When it reaches its unit's hex, turn the slip over: the order is delivered. The rider goes
 back to Warenne's hex, ready for the next turn.</li>
 <li><b>Intercepted</b>: if at Delivery a rider has no legal path at all to its unit (the enemy holds every
 way through), the rider and its order are lost. Remove it from the game.</li>
@@ -355,11 +348,16 @@ way through), the rider and its order are lost. Remove it from the game.</li>
 <ul>
 <li>Each unit has movement points (aid sheet); each hex costs its terrain's cost. A unit may always move at
 least 1 hex into terrain it is allowed to enter.</li>
-<li>One unit per hex at the end of a move. A unit may pass through friendly units.</li>
+<li>One unit per hex at the end of a move. A unit may pass through friendly units, except <b>on the bridge
+and the causeway</b>, which are single file.</li>
+<li><b>Entering the bridge ends a unit's move.</b> It is narrow: one unit crosses at a time.</li>
 <li><b>Zone of control</b>: the 6 hexes next to an enemy unit (commanders have none). A unit that enters
 one stops. A unit that starts its move next to an enemy may move away, but stops again if it enters
 another.</li>
-<li>Cavalry may not enter marsh. Commanders never attack, but count as units and can be attacked.</li>
+<li>Cavalry and commanders may not enter marsh.</li>
+<li><b>Commanders</b> don't count for stacking: a commander may share a hex with one unit of his side, and
+moves through any friendly unit. He never attacks. He retreats with the unit he shares a hex with, and dies
+if it is destroyed. Only a commander alone in his hex can be attacked.</li>
 </ul>
 
 <h3>6 Combat</h3>
@@ -387,8 +385,9 @@ that can't move at all surrenders. Both count as destroyed. Morale never recover
 </ul>
 
 <h3>8 Victory</h3>
-<p>At the end of each turn: the <b>Scots</b> win if 12 or more English steps are destroyed or in routing
-units. The <b>English</b> win if 3 or more English units, not disordered or routing, stand on firm ground
+<p>At the end of each turn: the <b>Scots</b> win if the English units that have crossed to the north bank
+(roster: <i>crossed</i>) have lost 16 or more steps, counting the steps of their routing units too. The
+<b>English</b> win if 5 or more English units, not disordered or routing, stand on firm ground
 north of the marsh (north bank, rows 00–02). If both happen in the same turn, or neither by the end of turn
 15, it's a draw.</p>
 
@@ -403,7 +402,8 @@ SOLO_PLAN = """
 <h3>Playing alone: the English plan</h3>
 <p>Play the Scots and run the English with these rules. In the English Command step, in this order:</p>
 <ol>
-<li>If 8 or more English steps north of the river are destroyed or routing, Warenne gives up: he sends every
+<li>If the Scots attack while fewer than 4 English units have crossed, or once 8 or more steps of the units
+that crossed are lost or routing, Warenne calls the attack off for the rest of the game: he sends every
 rider he has with <i>withdraw to 0710</i> to the English units north of the river, nearest to the bridge
 first, and gives no more <i>advance</i> orders.</li>
 <li>Otherwise Warenne orders <i>advance</i> to 2 units still on <i>hold</i> south of the river, nearest to
@@ -420,10 +420,10 @@ COMMAND_TABLE = """
 <tr><td>voice</td><td>both</td><td>units 0–1 hex from a commander</td><td>this phase</td><td>no</td></tr>
 <tr><td>signal ATTACK</td><td>Scots</td><td>8 hexes from Wallace or Moray</td><td>next Scots phase</td>
 <td>no; only units on <i>wait for ATTACK</i> react</td></tr>
-<tr><td>rider ×4</td><td>English</td><td>anywhere a path exists</td><td>5 hexes per phase</td>
+<tr><td>rider ×4</td><td>English</td><td>anywhere a path exists</td><td>5 movement points per phase</td>
 <td>lost if every path is cut</td></tr></table>
 <p class="small"><b>Rider costs:</b> open 1, causeway 1, bridge 1, hill 2, ford 3 (variant). Never: marsh,
-river, a hex with an enemy unit or next to one.</p>
+river, a hex with an enemy unit or next to one, except its own unit's hex.</p>
 """
 
 SHIFTS = """
@@ -472,14 +472,17 @@ ul, ol { margin: 0.3mm 0; padding-left: 4mm; }
 .cols { columns: 3; column-gap: 5mm; }
 .lead { background: #f1ede0; padding: 1mm 1.5mm; }
 .small { font-size: 2.2mm; }
-.hexid { font-size: 1.8px; fill: #6e6655; text-anchor: middle; }
-.maplabel { font-size: 2.3px; font-weight: bold; fill: #2a2a2a; text-anchor: middle; font-style: italic; }
-.cnt-id { font-size: 2.5px; font-weight: bold; fill: #fff; }
-.cnt-stats { font-size: 2.6px; font-weight: bold; fill: #fff; text-anchor: middle; }
-.cnt-name { font-size: 1.85px; font-weight: bold; fill: #fff; text-anchor: middle; }
+.hexid { font-size: 1.8px; fill: rgba(0,0,0,.55); text-anchor: middle; }
+.hexid.light { fill: rgba(255,255,255,.75); }
+.maplabel { font-size: 2.4px; font-weight: bold; fill: #111; text-anchor: middle; }
+.maplabel.light { fill: #fff; }
+.cnt-num { font-size: 5.2px; font-weight: bold; text-anchor: middle; }
+.cnt-opt { font-size: 1.8px; text-anchor: middle; }
+.legend { font-size: 2.4mm; white-space: nowrap; }
+.chip { display: inline-block; width: 5mm; height: 3mm; margin: 0 0.6mm 0 1.6mm; vertical-align: middle; }
 .cnt-small { font-size: 1.7px; fill: #444; }
-.msg-id { font-size: 2.8px; font-weight: bold; text-anchor: middle; fill: #a8322d; }
-.mk { font-size: 2.4px; font-weight: bold; text-anchor: middle; }
+.msg-id { font-size: 3px; font-weight: bold; text-anchor: middle; fill: #fff; }
+.mk { font-size: 2.3px; font-weight: bold; text-anchor: middle; }
 .title-row { display: flex; justify-content: space-between; align-items: baseline; }
 .title-row span { font-size: 2.4mm; }
 table { border-collapse: collapse; }
@@ -513,16 +516,17 @@ def build() -> str:
     scale = data["scale"]
     pages = [
         render_page(
-            f'<div class="title-row"><h1>{html.escape(data["title"])}: map</h1>'
-            f'<span>1 hex ≈ {scale["metersPerHex"]} m · 1 turn ≈ {scale["minutesPerTurn"]} min '
-            f'({html.escape(scale["note"])}) · north is up</span></div>'
+            f'<div class="title-row"><h1>Stirling Bridge 1297: map</h1>'
+            f'<span>1 hex ≈ {scale["metersPerHex"]} m · 1 turn ≈ {scale["minutesPerTurn"]} min · north up · '
+            f'{render_elevation_legend()}</span></div>'
             + render_map(data)
         ),
         render_page(
             "<h1>Counters</h1>"
-            '<p class="cuthint">Print on card if you can, and cut along the edges. Scots counters have rounded '
-            "corners, English square ones. Unit numbers are attack-defence-move. Riders and the signal can share "
-            "a hex with a unit; markers go on top of their unit.</p>"
+            '<p class="cuthint">Print on card if you can, and cut along the edges. The shape is the unit type: '
+            "square foot, triangle spear foot, diamond heavy cavalry, circle commander (with his initial). Scots "
+            "are filled, English outlined. Values for each type are on the player aid. Riders and the signal "
+            "can share a hex with a unit; markers go on top of their unit.</p>"
             + render_counters(data)
             + "<h2>Order slips</h2>"
             + '<p class="cuthint">One slip per rider sent. Put it face down under the rider.</p>'

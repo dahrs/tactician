@@ -27,8 +27,8 @@
     "hill":     {"cost": 2, "note": "attacks on a unit here: -1. Blocks line of sight."},
     "marsh":    {"cost": 3, "note": "cavalry may not enter. A unit here is disordered while it stays."},
     "river":    {"cost": null, "note": "impassable"},
-    "bridge":   {"cost": 1, "note": "a unit here attacks at -1 and is attacked at +1; it can only retreat along the bridge."},
-    "causeway": {"cost": 1, "note": "a road across the marsh: no marsh effects."},
+    "bridge":   {"cost": 1, "note": "entering it ends the move. No passing friendly units. Attacks at -1, is attacked at +1."},
+    "causeway": {"cost": 1, "note": "a road across the marsh: no marsh effects. No passing friendly units."},
     "ford":     {"cost": 4, "note": "variant only; otherwise it is river."}
   },
   "unitTypes": {
@@ -90,9 +90,11 @@
       "6": ["—",     "D1",    "D1 R",  "D2 R",  "D2 R",  "D3 R",  "D3 R"]
     }
   },
+  "soloPlan": {"recallIfAttackedWithFewerAcross": 4, "giveUpAtStepsLostNorth": 8},
+  "victoryValues": {"scotsSteps": 16, "englishUnits": 5},
   "victory": {
-    "scots": "12 or more English steps destroyed or routing, at the end of any turn",
-    "english": "3 or more English units, not disordered or routing, on firm ground north of the marsh (rows 00-02, north bank) at the end of any turn",
+    "scots": "16 or more steps lost or routing among English units that crossed to the north bank, at the end of any turn",
+    "english": "5 or more English units, not disordered or routing, on firm ground north of the marsh (rows 00-02, north bank) at the end of any turn",
     "otherwise": "draw at the end of turn 15"
   }
 }

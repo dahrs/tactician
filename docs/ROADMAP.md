@@ -17,13 +17,15 @@ No install, no code.
 
 - [x] A printable prototype: `spikes/01_command_delay/` (map, counters, rules, player aid, rosters,
       order slips, playtest log, and a solo plan for the English). Its values are in `prototype.json`.
+- [x] Simulate the rules first (`spikes/01_command_delay/sim.py`): the English solo plan against fixed
+      Scots strategies, hundreds of seeded games each, to tune balance and length before anyone plays.
+- [x] Adjust the values until a game takes about 10 turns and the historical plan usually wins without
+      being the only way to win. Recorded in `docs/adr/0001-command-delay-values.md` (proposed).
 - [ ] Play it at least 3 times, with each side played once by a person, or solo against the English plan.
 - [ ] Note for each game: how many turns it lasted, how long it took, how many times a delay changed a
-      decision, and every moment that felt frustrating rather than tense.
-- [ ] Adjust the delay values, the combat table and the morale thresholds until a game takes 10–15
-      turns and the historical plan wins most of the time without being the only way to win.
-- [ ] Write `docs/adr/0001-command-delay-values.md` with the values chosen and the notes behind them.
-      Update spec §5–§7.
+      decision, and every moment that felt frustrating rather than tense. The simulation can't tell
+      whether the delay *feels* tense; only these games can.
+- [ ] Accept or amend ADR 0001 from the playtests, and update spec §5–§7 to match.
 
 ## Phase 1: Skeleton (ask before installing)
 

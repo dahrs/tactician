@@ -54,12 +54,13 @@ Terrain types needed for the tutorial (their costs and effects are in `content/r
 | hill | 2 | attacks on a unit here −1 column (§6); blocks line of sight beyond it; a unit on a hill sees over the units around it |
 | marsh | 3 for foot, cavalry may not enter | a unit in marsh is disordered while it stays there (§4) |
 | river | impassable | none |
-| bridge | 1 | a unit on a bridge attacks at −1 column, is attacked at +1, and can only retreat along the bridge |
-| causeway | 1 | a road across marsh: units on it ignore the marsh |
+| bridge | 1 | narrow: entering it ends a unit's move, and no unit passes another on it; a unit on it attacks at −1 column and is attacked at +1 |
+| causeway | 1 | a road across marsh: units on it ignore the marsh; single file, so no unit passes another on it |
 
 - Each unit type has a movement allowance in move points per turn. Entering a hex costs the cost of that
   hex's terrain.
-- **Stacking:** one unit per hex. A unit may pass through a friendly unit's hex but may not stop there.
+- **Stacking:** one unit per hex. A unit may pass through a friendly unit's hex, except on the bridge and
+  the causeway, but may not stop there. Commanders don't count for stacking (§4).
 - **Zone of control:** the hexes next to an enemy unit (commanders have none). A unit that enters one
   stops there. A unit that starts its move in one may move away, but stops again if it enters another.
 - A unit may always move at least 1 hex into terrain it is allowed to enter.
@@ -78,7 +79,7 @@ Unit types for the tutorial (values in `content/rules.json`):
 | spear foot | 3 | 2 | 3 | cavalry attacking it: −1 column |
 | foot | 3 | 2 | 2 | |
 | heavy cavalry | 6 | 4 | 2 | +1 column when charging (it moved 2+ hexes over open ground this phase before attacking); may not enter marsh |
-| commander | 6 | 0 | 1 | issues orders (§5); if destroyed, its side's morale drops (§7) |
+| commander | 6 | 0 | 1 | issues orders (§5); never attacks; may share a hex with one unit of its side, retreats with it and dies if it is destroyed; can be attacked only when alone; if destroyed, its side's morale drops (§7) |
 
 A unit is `disordered` while its morale is 3 or less (§7), or while it stands in marsh. A disordered unit
 attacks at −1 column and is attacked at +1. In the tutorial, disorder from low morale doesn't recover.
@@ -128,14 +129,15 @@ A messenger is never lost by chance. It is lost only when the enemy cuts it off.
 - **Messenger types are data.** Each side of each battle names its messenger types in `battle.json`
   (§10), according to its era and culture: a runner, a rider, a chariot, a boat, a dispatch rider on a
   motorcycle. Each type sets:
-  - `speedHexes`: how far it travels per phase;
+  - `speedHexes`: the movement points it spends per phase;
   - `moveCosts`: what each terrain costs it, with `null` where it can't go (a rider can't cross marsh; a
     runner or a swimmer can cross a river that a rider can't);
   - `passesEnemyZoc`: whether it can slip through hexes next to enemy units (a lone runner by night may;
     a mounted rider may not). It never passes through a hex an enemy unit occupies.
 - **Pathfinding:** each phase, before it moves, the messenger recomputes its cheapest path to the
   receiving unit's current hex. It avoids every hex its type can't enter, every hex an enemy unit
-  occupies, and, unless its type passes through them, the enemy's zones of control.
+  occupies, and, unless its type passes through them, the enemy's zones of control. The receiving unit's
+  own hex is always allowed, even when it is in an enemy zone of control.
 - **Intercepted:** if no such path exists, the messenger is lost and the order with it, and its
   commander is told one phase later. This happens when the enemy surrounds the receiving unit, or holds
   every crossing between the two. If a path exists, however long, the messenger takes it.
@@ -190,6 +192,9 @@ history.
 - Plans start from what the real commander did. The seed adds small variations (in timing and choice of
   target) so that two playthroughs are not identical.
 - The AI issues its orders through §5 like the player, with the same delays.
+- A plan reacts as a careful commander would, not only as the real one did. In the tutorial, if the Scots
+  attack while fewer than 4 English units have crossed, Warenne calls the attack off. That keeps an early
+  attack from winning, so the player learns to wait.
 
 ## §10 Battle data
 
@@ -258,11 +263,12 @@ Phase 4).
   6. Read the debrief.
 - **Victory** (prototype values, `spikes/01_command_delay/prototype.json`), checked at the end of each
   turn:
-  - Scots: 12 or more English steps destroyed or in routing units.
-  - English: 3 or more English units, not disordered or routing, on firm ground north of the marsh.
+  - Scots: the English units that crossed to the north bank have lost 16 or more steps, counting routing
+    units' steps.
+  - English: 5 or more English units, not disordered or routing, on firm ground north of the marsh.
   - Both in the same turn, or neither by the turn limit: a draw.
-  - 12 is more than the English vanguard holds (9 steps), so attacking before more units have crossed
-    can't win.
+  - Only crossed units count, and 16 is far more than the vanguard holds (9 steps), so attacking before
+    many units have crossed rarely wins. Values chosen by simulation: `docs/adr/0001-command-delay-values.md`.
 
 ## §13 Saves and replays
 

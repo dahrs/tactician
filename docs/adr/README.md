@@ -28,5 +28,6 @@ What this commits us to; what would make us revisit it.
 
 ## Index
 
-None yet. The first planned are `0001-command-delay-values.md` (roadmap, Phase 0),
-`0002-renderer.md` (Phase 3) and `0003-app-packaging.md` (Phase 5).
+- [0001 Command delay and tutorial values](0001-command-delay-values.md): proposed.
+
+Planned: `0002-renderer.md` (Phase 3) and `0003-app-packaging.md` (Phase 5).
