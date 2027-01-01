@@ -35,6 +35,9 @@ ENGLISH_INK = "#d11f26"
 
 Hex = tuple[int, int]
 
+# Silhouettes from game-icons.net (CC BY 3.0); authors and links are in icons.json and assets/CREDITS.md.
+ICONS: dict[str, Any] = json.loads((HERE / "icons.json").read_text(encoding="utf-8"))
+
 
 def load_data() -> dict[str, Any]:
     data: dict[str, Any] = json.loads((HERE / "prototype.json").read_text(encoding="utf-8"))
@@ -70,10 +73,6 @@ def hex_points(x: float, y: float) -> str:
     return " ".join(pts)
 
 
-def hex_id(c: int, r: int) -> str:
-    return f"{c:02d}{r:02d}"
-
-
 SVG_DEFS = ""  # flat colours only; kept so the page template needs no change
 
 
@@ -89,15 +88,20 @@ def render_map(data: dict[str, Any]) -> str:
         parts.append(
             f'<polygon points="{hex_points(x, y)}" fill="{TERRAIN_FILL[kind]}" stroke="#ffffff" stroke-width="0.35"/>'
         )
-        parts.append(
-            f'<text x="{x:.2f}" y="{y - HEX_R_MM + 2.6:.2f}" class="hexid{" light" if kind in DARK_TERRAIN else ""}">'
-            f"{hex_id(c, r)}</text>"
-        )
     for label in m["labels"]:
         c, r = label["hex"]
         x, y = hex_centre(c, r, ox, oy)
         light = " light" if terrain[(c, r)] in DARK_TERRAIN else ""
         parts.append(f'<text x="{x:.2f}" y="{y + 4.6:.2f}" class="maplabel{light}">{html.escape(label["text"])}</text>')
+    # Start positions, so the map needs no hex numbers: each counter is printed faintly where it begins.
+    for side_key in ("scots", "english"):
+        for u in data["sides"][side_key]["units"]:
+            x, y = hex_centre(*u["hex"], ox, oy)
+            k = 10.5 / COUNTER_MM
+            art = unit_counter(u["type"], side_key, counter_label(u), bool(u.get("optional")))
+            parts.append(
+                f'<g transform="translate({x - 5.25:.2f},{y - 5.25:.2f}) scale({k:.3f})" opacity="0.55">{art}</g>'
+            )
     # A north arrow in the bottom-right hexes, which hold nothing.
     nx, ny = hex_centre(15, 11, ox, oy)
     parts.append(
@@ -108,21 +112,23 @@ def render_map(data: dict[str, Any]) -> str:
     return "".join(parts)
 
 
-def counter_shape(kind: str, side: str, size: float = COUNTER_MM) -> str:
-    """One shape per unit type, drawn in a size x size box. Scots are filled, English outlined, so the
-    sides differ by more than colour (they stay apart in black-and-white print)."""
-    filled = side == "scots"
-    fill = SCOTS_FILL if filled else "#ffffff"
-    stroke = SCOTS_FILL if filled else ENGLISH_INK
-    k = size / COUNTER_MM
-    sw = 0.25 if filled else 0.9
-    shapes = {
-        "foot": f'<rect x="{0.6 * k}" y="{0.6 * k}" width="{10.8 * k}" height="{10.8 * k}"/>',
-        "spear": f'<polygon points="{6 * k},{0.4 * k} {11.7 * k},{11.2 * k} {0.3 * k},{11.2 * k}"/>',
-        "horse": f'<polygon points="{6 * k},{0.2 * k} {11.8 * k},{6 * k} {6 * k},{11.8 * k} {0.2 * k},{6 * k}"/>',
-        "cmd": f'<circle cx="{6 * k}" cy="{6 * k}" r="{5.5 * k}"/>',
-    }
-    return f'<g fill="{fill}" stroke="{stroke}" stroke-width="{sw}">{shapes[kind]}</g>'
+def icon(kind: str, size: float, x: float, y: float, fill: str) -> str:
+    """A game-icons.net silhouette, scaled from its 512-unit box to `size` mm at (x, y)."""
+    k = size / 512
+    d = ICONS["icons"][kind]["d"]
+    return f'<path transform="translate({x:.2f},{y:.2f}) scale({k:.5f})" d="{d}" fill="{fill}"/>'
+
+
+def tile(side: str) -> tuple[str, str]:
+    """The counter's background, and the colour of what is drawn on it. Scots are filled and English
+    outlined, so the sides differ by more than colour (they stay apart in black-and-white print)."""
+    if side == "scots":
+        return f'<rect width="{COUNTER_MM}" height="{COUNTER_MM}" rx="1.8" fill="{SCOTS_FILL}"/>', "#ffffff"
+    return (
+        f'<rect x="0.4" y="0.4" width="{COUNTER_MM - 0.8}" height="{COUNTER_MM - 0.8}" rx="1.6" fill="#ffffff" '
+        f'stroke="{ENGLISH_INK}" stroke-width="0.8"/>',
+        ENGLISH_INK,
+    )
 
 
 def counter_label(u: dict[str, Any]) -> str:
@@ -130,41 +136,49 @@ def counter_label(u: dict[str, Any]) -> str:
     return str(u["name"][0]) if u["type"] == "cmd" else str(u["id"]).lstrip("SE")
 
 
+def unit_counter(kind: str, side: str, label: str, optional: bool = False) -> str:
+    bg, ink = tile(side)
+    opt = f'<text x="10.6" y="11" class="cnt-opt" fill="{ink}">opt</text>' if optional else ""
+    return (
+        bg
+        + icon(kind, 8.2, 3.2, 3.0, ink)
+        + f'<text x="1.2" y="3.9" class="cnt-num" fill="{ink}">{html.escape(label)}</text>{opt}'
+    )
+
+
 def render_counters(data: dict[str, Any]) -> str:
-    types = data["unitTypes"]
     cells: list[str] = []
     cell = COUNTER_MM + 1.5
     per_row = 18
     items: list[str] = []
     for side_key in ("scots", "english"):
-        ink = "#ffffff" if side_key == "scots" else ENGLISH_INK
         for u in data["sides"][side_key]["units"]:
-            y = 8.9 if u["type"] == "spear" else 7.6  # a triangle's centre of mass is low
-            opt = (
-                f'<text x="6" y="11" class="cnt-opt" fill="{ink}">opt</text>' if u.get("optional") else ""
-            )
-            items.append(
-                counter_shape(types[u["type"]]["symbol"], side_key)
-                + f'<text x="6" y="{y}" class="cnt-num" fill="{ink}">{html.escape(counter_label(u))}</text>{opt}'
-            )
+            items.append(unit_counter(u["type"], side_key, counter_label(u), bool(u.get("optional"))))
     english = data["sides"]["english"]
     for i in range(1, english["messenger"]["count"] + 1):
         items.append(
-            f'<rect x="1.5" y="3" width="9" height="6" rx="3" fill="{ENGLISH_INK}"/>'
-            f'<text x="6" y="7.1" class="msg-id">R{i}</text>'
+            f'<rect x="1.5" y="1" width="9" height="10" rx="1.5" fill="{ENGLISH_INK}"/>'
+            + icon("rider", 6, 3, 1.5, "#ffffff")
+            + f'<text x="6" y="10.2" class="cnt-small-num" text-anchor="middle">R{i}</text>'
         )
     for _ in range(2):
         items.append(
-            f'<circle cx="6" cy="6" r="5.4" fill="#fff" stroke="{SCOTS_FILL}" stroke-width="0.8" '
-            f'stroke-dasharray="1 0.6"/><text x="6" y="6.9" class="mk" style="font-size:1.75px" fill="{SCOTS_FILL}">ATTACK</text>'
+            f'<rect x="0.5" y="0.5" width="11" height="11" rx="5.5" fill="#ffffff" stroke="{SCOTS_FILL}" '
+            f'stroke-width="0.7"/>'
+            + icon("signal", 6.6, 2.7, 1.6, SCOTS_FILL)
+            + f'<text x="6" y="10.1" class="mk" style="font-size:1.8px" fill="{SCOTS_FILL}">ATTACK</text>'
         )
     for _ in range(12):
-        items.append('<rect x="1.5" y="1.5" width="9" height="9" fill="#ffd21f"/><text x="6" y="7.2" class="mk">DIS</text>')
+        items.append(
+            '<rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="#ffd21f"/>' + icon("disordered", 7, 2.5, 2.5, "#111")
+        )
     for _ in range(8):
-        items.append('<rect x="1.5" y="1.5" width="9" height="9" fill="#111"/><text x="6" y="7.2" class="mk" fill="#fff">ROUT</text>')
+        items.append(
+            '<rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="#111"/>' + icon("routing", 7, 2.5, 2.5, "#ffffff")
+        )
     for _ in range(2):
         items.append(
-            '<rect x="1.5" y="1.5" width="9" height="9" fill="#fff" stroke="#111" stroke-width="0.5"/>'
+            '<rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="#fff" stroke="#111" stroke-width="0.5"/>'
             '<text x="6" y="7.2" class="mk">TURN</text>'
         )
     for i, body in enumerate(items):
@@ -178,6 +192,14 @@ def render_counters(data: dict[str, Any]) -> str:
         f'<svg viewBox="0 0 {w:.1f} {h:.1f}" width="{w:.1f}mm" height="{h:.1f}mm" class="counters">'
         + "".join(cells)
         + "</svg>"
+    )
+
+
+def render_credits() -> str:
+    by = ", ".join(sorted({f"{v['author']} ({v['name']})" for v in ICONS["icons"].values()}))
+    return (
+        f'<p class="credits">Icons by {html.escape(by)}, from game-icons.net, under CC BY 3.0 '
+        "(creativecommons.org/licenses/by/3.0).</p>"
     )
 
 
@@ -214,8 +236,9 @@ def render_unit_table(data: dict[str, Any]) -> str:
     rows = []
     for t in data["unitTypes"].values():
         morale = "—" if t["morale"] is None else str(t["morale"])
+        kind = next(k for k, v in data["unitTypes"].items() if v is t)
         shapes = "".join(
-            f'<svg width="5mm" height="5mm" viewBox="0 0 12 12">{counter_shape(t["symbol"], side)}</svg>'
+            f'<svg width="6mm" height="6mm" viewBox="0 0 12 12">{unit_counter(kind, side, "")}</svg>'
             for side in ("scots", "english")
         )
         rows.append(
@@ -246,13 +269,13 @@ def render_roster(data: dict[str, Any], side_key: str) -> str:
         opt = " (optional)" if u.get("optional") else ""
         crossed = '<td><span class="box"></span></td>' if english else ""
         rows.append(
-            f"<tr><td><b>{html.escape(name)}</b>{opt}</td><td>{t['name']}</td><td>{hex_id(*u['hex'])}</td>"
+            f"<tr><td><b>{html.escape(name)}</b>{opt}</td><td>{t['name']}</td>"
             f"<td>{steps}</td><td>{morale}</td>{crossed}<td class='order'>{start_order}</td></tr>"
         )
     crossed_head = "<th>crossed</th>" if english else ""
     return (
         f'<h2 style="color:{side["colour"]}">{side["name"]}</h2>'
-        f'<table class="roster"><tr><th>unit</th><th>type</th><th>start</th><th>steps</th>'
+        f'<table class="roster"><tr><th>unit</th><th>type</th><th>steps</th>'
         f"<th>morale</th>{crossed_head}<th>current order (pencil)</th></tr>" + "".join(rows) + "</table>"
     )
 
@@ -276,7 +299,7 @@ def render_slips(count: int) -> str:
     slip = (
         '<div class="slip"><b>Rider</b> R__ &nbsp; <b>written in turn</b> ___<br>'
         "<b>to unit</b> ______ &nbsp; <b>order</b> ____________________<br>"
-        "<b>hex / target</b> ________</div>"
+        "<b>where / target</b> ________</div>"
     )
     return '<div class="slips">' + slip * count + "</div>"
 
@@ -289,12 +312,12 @@ annoying?</b> Play it, then fill in the playtest log. All numbers are starting v
 
 <h3>You need</h3>
 <p>The map, the counters (cut out; card is easier), the rosters, the order slips, one six-sided die and a
-pencil. Hexes are named by column then row: <b>0708</b> is column 07, row 08.</p>
+pencil.</p>
 
 <h3>1 Setup</h3>
 <ul>
-<li>Place every unit on the start hex given on its roster. The Scots may instead set up anywhere in rows
-00–01. S7 (Scots cavalry) is optional: leave it out of the first games.</li>
+<li>Place every unit on its outline on the map. The Scots may instead set up anywhere in the two rows along
+the top edge. S7 (Scots cavalry, dashed outline) is optional: leave it out of the first games.</li>
 <li>Each side writes a starting order for each of its units on its roster, in pencil, without showing it.
 The English start as printed: Cressingham, E1, E2 and E5 on <i>advance</i>, all the others on
 <i>hold</i>. The Scots may choose any order, including <i>wait for ATTACK, then …</i></li>
@@ -388,11 +411,11 @@ that can't move at all surrenders. Both count as destroyed. Morale never recover
 <p>At the end of each turn: the <b>Scots</b> win if the English units that have crossed to the north bank
 (roster: <i>crossed</i>) have lost 16 or more steps, counting the steps of their routing units too. The
 <b>English</b> win if 5 or more English units, not disordered or routing, stand on firm ground
-north of the marsh (north bank, rows 00–02). If both happen in the same turn, or neither by the end of turn
+north of the marsh (the green and orange hexes inside the river's loop and along the top edge). If both happen in the same turn, or neither by the end of turn
 15, it's a draw.</p>
 
 <h3>9 Variants</h3>
-<p>Once the base game works, try one change per game: <b>the ford</b> (0102 is open to cavalry and riders:
+<p>Once the base game works, try one change per game: <b>the ford</b> (Lundie's ford is open to cavalry and riders:
 cost 4, riders 3); <b>fast riders</b> (7 hexes) or <b>slow riders</b> (3); <b>instant signal</b> (delivered
 in the same phase); <b>no signal</b> (Scots use voice only).</p>
 </div>
@@ -404,7 +427,7 @@ SOLO_PLAN = """
 <ol>
 <li>If the Scots attack while fewer than 4 English units have crossed, or once 8 or more steps of the units
 that crossed are lost or routing, Warenne calls the attack off for the rest of the game: he sends every
-rider he has with <i>withdraw to 0710</i> to the English units north of the river, nearest to the bridge
+rider he has with <i>withdraw to the south bank</i> to the English units north of the river, nearest to the bridge
 first, and gives no more <i>advance</i> orders.</li>
 <li>Otherwise Warenne orders <i>advance</i> to 2 units still on <i>hold</i> south of the river, nearest to
 the bridge first: by voice if they are next to him, by rider if not.</li>
@@ -472,11 +495,12 @@ ul, ol { margin: 0.3mm 0; padding-left: 4mm; }
 .cols { columns: 3; column-gap: 5mm; }
 .lead { background: #f1ede0; padding: 1mm 1.5mm; }
 .small { font-size: 2.2mm; }
-.hexid { font-size: 1.8px; fill: rgba(0,0,0,.55); text-anchor: middle; }
-.hexid.light { fill: rgba(255,255,255,.75); }
+.startlabel { font-size: 2.5px; font-weight: bold; text-anchor: middle; }
+.cnt-small-num { font-size: 2.2px; font-weight: bold; fill: #fff; }
+.credits { font-size: 2mm; color: #555; margin: 1mm 0; }
 .maplabel { font-size: 2.4px; font-weight: bold; fill: #111; text-anchor: middle; }
 .maplabel.light { fill: #fff; }
-.cnt-num { font-size: 5.2px; font-weight: bold; text-anchor: middle; }
+.cnt-num { font-size: 3.2px; font-weight: bold; }
 .cnt-opt { font-size: 1.8px; text-anchor: middle; }
 .legend { font-size: 2.4mm; white-space: nowrap; }
 .chip { display: inline-block; width: 5mm; height: 3mm; margin: 0 0.6mm 0 1.6mm; vertical-align: middle; }
@@ -523,11 +547,13 @@ def build() -> str:
         ),
         render_page(
             "<h1>Counters</h1>"
-            '<p class="cuthint">Print on card if you can, and cut along the edges. The shape is the unit type: '
-            "square foot, triangle spear foot, diamond heavy cavalry, circle commander (with his initial). Scots "
-            "are filled, English outlined. Values for each type are on the player aid. Riders and the signal "
-            "can share a hex with a unit; markers go on top of their unit.</p>"
+            '<p class="cuthint">Print on card if you can, and cut along the edges. The picture is the unit type: '
+            "pikeman for spear foot, swordsman for foot, knight for heavy cavalry, banner for a commander (with "
+            "his initial). Scots counters are filled blue, English ones white with a red edge. Values for each "
+            "type are on the player aid. Riders (scrolls) and the signal (horn) can share a hex with a unit; "
+            "broken-shield (disordered) and fleeing (routing) markers go on top of their unit.</p>"
             + render_counters(data)
+            + render_credits()
             + "<h2>Order slips</h2>"
             + '<p class="cuthint">One slip per rider sent. Put it face down under the rider.</p>'
             + render_slips(16)

@@ -8,6 +8,7 @@ orders makes the game tense or just annoying, and to tune the first values befor
 | `prototype.json` | every value: map, terrain, units, riders, signal, combat table, victory |
 | `build.py` | turns `prototype.json` into `prototype.html` (Python 3, standard library only) |
 | `prototype.html` | the six pages to print |
+| `icons.json` | the icon silhouettes used on the counters, with their authors and licence |
 | `sim.py` | plays the same rules automatically, to check balance and length (standard library only) |
 
 ## Printing
@@ -46,6 +47,11 @@ The spec left some rules open. The prototype settles them as below, and the spec
 ## Look
 
 Flat colours ordered by height: deep blue river, light blue ford, teal marsh, green open ground, orange
-hill. The causeway is yellow and the bridge brown. Counters have no symbol: the shape is the unit type
-(square foot, triangle spear foot, diamond cavalry, circle commander), and the number or initial names the
-unit. Scots counters are filled and English ones outlined, so the sides stay apart in black and white.
+hill. The causeway is yellow and the bridge brown. The map has no hex numbers: each counter is printed
+faintly on its start hex, and the rules name places (the bridge, the causeway, the south bank) instead.
+
+Counters carry a silhouette of what they are: pikeman (spear foot), swordsman (foot), knight (heavy
+cavalry), banner (commander), plus the unit's number or commander's initial. Riders are scrolls, the
+signal a horn, disordered a broken shield, routing a fleeing man. Scots counters are filled blue, English
+ones white with a red edge, so the sides stay apart in black and white. The icons come from game-icons.net
+under CC BY 3.0 (`icons.json`, `assets/CREDITS.md`).

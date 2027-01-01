@@ -16,7 +16,7 @@
       "hill": [[9,0],[10,0],[11,0],[9,1],[10,1],[11,1],[1,10],[2,10],[1,11],[2,11]]
     },
     "labels": [
-      {"text": "Abbey Craig", "hex": [10,0]},
+      {"text": "Abbey Craig", "hex": [11,1]},
       {"text": "River Forth", "hex": [14,2]},
       {"text": "Stirling Castle", "hex": [1,11]},
       {"text": "Lundie's ford (variant)", "hex": [1,2]}
